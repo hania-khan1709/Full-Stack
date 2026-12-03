@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout - CartHub</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <style>
+    :root {
+      --brand-sage: #556b2f;
+      --brand-brown: #4a3b32;
+      --brand-beige: #f5f2eb;
+    }
+    body { background-color: var(--brand-beige) !important; color: var(--brand-brown); }
+    .bg-sage { background-color: var(--brand-sage) !important; }
+    .btn-brown { background-color: var(--brand-brown); color: var(--brand-beige); }
+    .btn-brown:hover { background-color: #2e241f; color: var(--brand-beige); }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-dark bg-sage sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold fs-4" href="index.html">CartHub</a>
+      <a href="index.html" class="btn btn-outline-light btn-sm">Continue Shopping</a>
+    </div>
+  </nav>
+
+  <div class="container my-5">
+    <h2 class="fw-bold mb-4">Your Cart & Checkout</h2>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-4 mb-4" style="background-color: #ffffff;">
+          <h4 class="fw-bold mb-3">Shopping Cart</h4>
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Price</th>
+                  <th>Quantity</th>
+                  <th>Total</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="cart-tbody">
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-4">Loading cart...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+            <span class="fs-5 fw-bold">Subtotal:</span>
+            <span id="cart-subtotal" class="fs-4 fw-bold" style="color: #556b2f;">$0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card border-0 shadow-sm p-4" style="background-color: #ffffff;">
+          <h4 class="fw-bold mb-3">Shipping & Payment</h4>
+          <div id="checkout-alert" class="alert d-none" role="alert"></div>
+          <form id="checkout-form">
+            <div class="mb-3">
+              <label class="form-label">Full Name</label>
+              <input id="fullName" type="text" class="form-control" placeholder="Hamza Khan" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Shipping Address</label>
+              <input id="shippingAddress" type="text" class="form-control" placeholder="House / Street / City" required>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-md-6">
+                <label class="form-label">Card Number</label>
+                <input id="cardNumber" type="text" class="form-control" placeholder="XXXX-XXXX-XXXX-XXXX" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">CVV</label>
+                <input id="cvv" type="text" class="form-control" placeholder="123" required>
+              </div>
+            </div>
+            <button id="place-order-btn" type="submit" class="btn btn-brown w-100 py-2">Place Order ($0.00)</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = location.protocol === 'file:' ? 'http://localhost:3000' : '';
+    const tbody = document.getElementById('cart-tbody');
+    const subtotalEl = document.getElementById('cart-subtotal');
+    const placeOrderBtn = document.getElementById('place-order-btn');
+    const alertBox = document.getElementById('checkout-alert');
+    const checkoutForm = document.getElementById('checkout-form');
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Pre-fill full name if logged in
+    try {
+      const saved = JSON.parse(localStorage.getItem('carthub_user') || 'null');
+      if (saved && saved.firstName) {
+        document.getElementById('fullName').value = `${saved.firstName} ${saved.lastName || ''}`.trim();
+      }
+    } catch {}
+
+    function renderCart(cart) {
+      const subtotal = Number(cart.subtotal || 0).toFixed(2);
+      subtotalEl.textContent = `$${subtotal}`;
+      placeOrderBtn.textContent = `Place Order ($${subtotal})`;
+      placeOrderBtn.disabled = !cart.items || cart.items.length === 0;
+
+      if (!cart.items || cart.items.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">
+              Your cart is empty. <a href="index.html" class="text-decoration-none fw-bold" style="color: #556b2f;">Browse products</a>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = cart.items.map((item) => `
+        <tr>
+          <td>${escapeHtml(item.name)}</td>
+          <td>$${Number(item.price).toFixed(2)}</td>
+          <td>
+            <input
+              type="number"
+              min="1"
+              class="form-control form-control-sm text-center qty-input"
+              data-id="${escapeHtml(item.productId)}"
+              value="${item.quantity}"
+              style="width: 65px;"
+            >
+          </td>
+          <td>$${Number(item.lineTotal).toFixed(2)}</td>
+          <td>
+            <button class="btn btn-sm btn-outline-danger remove-btn" data-id="${escapeHtml(item.productId)}">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('.qty-input').forEach((input) => {
+        input.addEventListener('change', async () => {
+          const qty = parseInt(input.value, 10);
+          const res = await fetch(`${API_BASE}/api/cart/${encodeURIComponent(input.dataset.id)}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ quantity: qty }),
+          });
+          if (res.ok) renderCart(await res.json());
+        });
+      });
+
+      tbody.querySelectorAll('.remove-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const res = await fetch(`${API_BASE}/api/cart/${encodeURIComponent(btn.dataset.id)}`, {
+            method: 'DELETE',
+          });
+          if (res.ok) renderCart(await res.json());
+        });
+      });
+    }
+
+    async function loadCart() {
+      try {
+        const res = await fetch(`${API_BASE}/api/cart`);
+        if (!res.ok) throw new Error('Failed to load cart');
+        renderCart(await res.json());
+      } catch {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Could not load cart. Make sure <code>node server.js</code> is running.</td></tr>';
+      }
+    }
+
+    checkoutForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.className = 'alert d-none';
+
+      const payload = {
+        fullName: document.getElementById('fullName').value,
+        shippingAddress: document.getElementById('shippingAddress').value,
+        cardNumber: document.getElementById('cardNumber').value,
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/api/orders`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not place order.');
+
+        alertBox.className = 'alert alert-success';
+        alertBox.textContent = `Order ${data.order.id} placed for $${Number(data.order.subtotal).toFixed(2)}!`;
+        checkoutForm.reset();
+        loadCart();
+      } catch (err) {
+        alertBox.className = 'alert alert-danger';
+        alertBox.textContent = err.message;
+      }
+    });
+
+    loadCart();
+  </script>
+
+</body>
+</html>
