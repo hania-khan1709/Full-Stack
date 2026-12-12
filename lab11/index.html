@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CartHub - Online Store</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <style>
+    :root {
+      --brand-sage: #556b2f;
+      --brand-sage-dark: #3b4d1f;
+      --brand-brown: #4a3b32;
+      --brand-beige: #f5f2eb;
+      --brand-warm-card: #eef0e5;
+    }
+    body { background-color: var(--brand-beige) !important; color: var(--brand-brown); }
+    .bg-sage { background-color: var(--brand-sage) !important; }
+    .bg-beige { background-color: var(--brand-beige) !important; }
+    .text-sage { color: var(--brand-sage) !important; }
+    .text-brown { color: var(--brand-brown) !important; }
+    
+    .btn-sage { background-color: var(--brand-sage); color: white; border: none; }
+    .btn-sage:hover { background-color: var(--brand-sage-dark); color: white; }
+    
+    .btn-brown { background-color: var(--brand-brown); color: var(--brand-beige); border: none; }
+    .btn-brown:hover { background-color: #2e241f; color: var(--brand-beige); }
+
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(85,107,47,0.9), rgba(74,59,50,0.88)), 
+                  url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80') center/cover;
+      color: #f8f6f0;
+      padding: 90px 0;
+    }
+    .product-img { height: 220px; object-fit: cover; }
+    .card-custom { background-color: #ffffff; border: 1px solid #e2ded4; }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-sage sticky-top shadow-sm">
+    <div class="container">
+      <a class="navbar-brand fw-bold fs-3 text-light" href="index.html">CartHub</a>
+      <div class="d-flex align-items-center gap-3">
+        <a class="text-light text-decoration-none d-none d-md-inline" href="index.html#products">Products</a>
+        <a class="text-light text-decoration-none d-none d-md-inline" href="index.html#reviews">Reviews</a>
+        <a class="btn btn-outline-light position-relative" href="checkout.html">
+          <i class="bi bi-cart3"></i> Cart
+          <span id="cart-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">0</span>
+        </a>
+        <div id="auth-nav" class="d-flex align-items-center gap-2">
+          <a class="btn btn-outline-light" href="login.html">Login</a>
+          <a class="btn btn-brown" href="signup.html">Signup</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero-banner text-center">
+    <div class="container">
+      <h1 class="display-3 fw-bold mb-3">Elevate Your Everyday Style</h1>
+      <p class="lead mb-4 col-md-8 mx-auto">Explore handpicked premium essentials curated for functionality, beauty, and long-lasting quality.</p>
+      <a href="#products" class="btn btn-brown btn-lg px-4 me-2">Shop Collection</a>
+      <a href="add-product.html" class="btn btn-outline-light btn-lg px-4">+ Sell Product</a>
+    </div>
+  </section>
+
+  <!-- Product Listing -->
+  <section id="products" class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold text-sage m-0">Featured Products</h2>
+        <p class="text-muted m-0">Curated items chosen by our top creators</p>
+      </div>
+      <a href="add-product.html" class="btn btn-outline-success btn-sm">+ Add Product</a>
+    </div>
+
+    <div id="products-grid" class="row g-4">
+      <div class="col-12 text-center py-5 text-muted">Loading products...</div>
+    </div>
+  </section>
+
+  <!-- Reviews Section -->
+  <section id="reviews" class="py-5 border-top border-bottom" style="background-color: #eae6db;">
+    <div class="container">
+      <div class="text-center mb-5">
+        <h2 class="fw-bold text-sage">What Our Customers Say</h2>
+        <p class="text-muted">Trusted reviews from verified community members</p>
+      </div>
+      <div id="reviews-grid" class="row g-4">
+        <div class="col-12 text-center py-4 text-muted">Loading reviews...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-sage text-light text-center py-4">
+    <div class="container">
+      <p class="mb-0 small">&copy; CartHub. Built with Bootstrap & HTML.</p>
+    </div>
+  </footer>
+
+  <script>
+    const API_BASE = location.protocol === 'file:' ? 'http://localhost:3000' : '';
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderAuthNav() {
+      const authNav = document.getElementById('auth-nav');
+      const saved = localStorage.getItem('carthub_user');
+      if (!saved) return;
+      try {
+        const user = JSON.parse(saved);
+        authNav.innerHTML = `
+          <span class="text-light small fw-semibold">Hi, ${escapeHtml(user.firstName)}</span>
+          <button id="logout-btn" class="btn btn-brown btn-sm">Logout</button>
+        `;
+        document.getElementById('logout-btn').addEventListener('click', () => {
+          localStorage.removeItem('carthub_user');
+          location.reload();
+        });
+      } catch {
+        localStorage.removeItem('carthub_user');
+      }
+    }
+
+    async function refreshCartBadge() {
+      try {
+        const res = await fetch(`${API_BASE}/api/cart`);
+        if (!res.ok) return;
+        const cart = await res.json();
+        document.getElementById('cart-badge').textContent = cart.itemCount ?? 0;
+      } catch (err) {
+        console.error('Failed to load cart badge:', err);
+      }
+    }
+
+    async function addToCart(productId, buttonEl) {
+      const originalHtml = buttonEl.innerHTML;
+      buttonEl.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/api/cart`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ productId, quantity: 1 }),
+        });
+        if (!res.ok) throw new Error('Could not add item to cart');
+        const cart = await res.json();
+        document.getElementById('cart-badge').textContent = cart.itemCount ?? 0;
+        buttonEl.innerHTML = '<i class="bi bi-check2"></i> Added';
+        setTimeout(() => {
+          buttonEl.innerHTML = originalHtml;
+          buttonEl.disabled = false;
+        }, 900);
+      } catch (err) {
+        alert(err.message || 'Error adding to cart.');
+        buttonEl.innerHTML = originalHtml;
+        buttonEl.disabled = false;
+      }
+    }
+
+    async function loadProducts() {
+      const grid = document.getElementById('products-grid');
+      try {
+        const res = await fetch(`${API_BASE}/api/products`);
+        if (!res.ok) throw new Error('Failed to load products');
+        const products = await res.json();
+        if (!products.length) {
+          grid.innerHTML = '<div class="col-12 text-center py-5 text-muted">No products listed yet.</div>';
+          return;
+        }
+        grid.innerHTML = products.map((p) => `
+          <div class="col-lg-3 col-md-6">
+            <div class="card card-custom shadow-sm h-100">
+              <img src="${escapeHtml(p.imageUrl)}" class="card-img-top product-img" alt="${escapeHtml(p.name)}">
+              <div class="card-body d-flex flex-column">
+                <span class="badge bg-secondary w-auto mb-2 align-self-start">${escapeHtml(p.category)}</span>
+                <h5 class="card-title fw-bold text-brown">${escapeHtml(p.name)}</h5>
+                <p class="card-text text-muted small mb-2">Listed by ${escapeHtml(p.sellerName)}</p>
+                <div class="mt-auto d-flex justify-content-between align-items-center">
+                  <span class="fs-5 fw-bold text-sage">$${Number(p.price).toFixed(2)}</span>
+                  <button class="btn btn-sage btn-sm add-cart-btn" data-id="${escapeHtml(p.id)}">
+                    <i class="bi bi-cart-plus"></i> Add to Cart
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        grid.querySelectorAll('.add-cart-btn').forEach((btn) => {
+          btn.addEventListener('click', () => addToCart(btn.dataset.id, btn));
+        });
+      } catch (err) {
+        grid.innerHTML = `<div class="col-12 text-center py-4 text-danger">Unable to load products. Make sure <code>node server.js</code> is running.</div>`;
+      }
+    }
+
+    function renderStars(rating) {
+      const full = Math.floor(rating);
+      const half = rating % 1 >= 0.5 ? 1 : 0;
+      const empty = Math.max(0, 5 - full - half);
+      return '<i class="bi bi-star-fill"></i>'.repeat(full)
+        + '<i class="bi bi-star-half"></i>'.repeat(half)
+        + '<i class="bi bi-star"></i>'.repeat(empty);
+    }
+
+    async function loadReviews() {
+      const grid = document.getElementById('reviews-grid');
+      try {
+        const res = await fetch(`${API_BASE}/api/reviews`);
+        if (!res.ok) throw new Error('Failed to load reviews');
+        const reviews = await res.json();
+        grid.innerHTML = reviews.map((r) => `
+          <div class="col-md-4">
+            <div class="card border-0 p-4 h-100 shadow-sm" style="background-color: #f5f2eb;">
+              <div class="text-warning mb-2">${renderStars(Number(r.rating) || 5)}</div>
+              <p class="card-text text-secondary">"${escapeHtml(r.comment)}"</p>
+              <h6 class="fw-bold text-brown mb-0 mt-auto">- ${escapeHtml(r.authorName)}</h6>
+            </div>
+          </div>
+        `).join('');
+      } catch {
+        grid.innerHTML = '<div class="col-12 text-center text-muted">Reviews unavailable.</div>';
+      }
+    }
+
+    renderAuthNav();
+    refreshCartBadge();
+    loadProducts();
+    loadReviews();
+  </script>
+
+</body>
+</html>
