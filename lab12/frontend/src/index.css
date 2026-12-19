@@ -1,0 +1,69 @@
+:root {
+  --brand-sage: #556b2f;
+  --brand-sage-dark: #3b4d1f;
+  --brand-brown: #4a3b32;
+  --brand-beige: #f5f2eb;
+  --brand-warm-card: #eef0e5;
+}
+
+body {
+  background-color: var(--brand-beige) !important;
+  color: var(--brand-brown);
+  min-height: 100vh;
+}
+
+.bg-sage {
+  background-color: var(--brand-sage) !important;
+}
+
+.bg-beige {
+  background-color: var(--brand-beige) !important;
+}
+
+.text-sage {
+  color: var(--brand-sage) !important;
+}
+
+.text-brown {
+  color: var(--brand-brown) !important;
+}
+
+.btn-sage {
+  background-color: var(--brand-sage);
+  color: white;
+  border: none;
+}
+
+.btn-sage:hover {
+  background-color: var(--brand-sage-dark);
+  color: white;
+}
+
+.btn-brown {
+  background-color: var(--brand-brown);
+  color: var(--brand-beige);
+  border: none;
+}
+
+.btn-brown:hover {
+  background-color: #2e241f;
+  color: var(--brand-beige);
+}
+
+.hero-banner {
+  background: linear-gradient(135deg, rgba(85, 107, 47, 0.9), rgba(74, 59, 50, 0.88)),
+    url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80')
+      center/cover;
+  color: #f8f6f0;
+  padding: 90px 0;
+}
+
+.product-img {
+  height: 220px;
+  object-fit: cover;
+}
+
+.card-custom {
+  background-color: #ffffff;
+  border: 1px solid #e2ded4;
+}
